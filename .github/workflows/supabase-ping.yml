@@ -2,19 +2,47 @@ name: Keep Supabase Alive
 
 on:
   schedule:
-    # Runs every 3 days at 00:00 UTC
-    - cron: '0 0 */3 * *'
-  workflow_dispatch: # Allows triggering manually from GitHub Actions tab
+    # Runs every 2 days at 04:00 UTC (off-peak, 11:00 AM WIB) to prevent auto-pause (7-day rule)
+    - cron: '0 4 */2 * *'
+  workflow_dispatch: # Allows manual trigger from GitHub Actions tab
 
 jobs:
   ping-supabase:
     runs-on: ubuntu-latest
     steps:
-      - name: Ping Supabase REST API
+      - name: Ping Supabase Database
         env:
           SUPABASE_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
           KEY="${SUPABASE_KEY:-sb_publishable_u8vwBptSVGNNSpqbGUFepA_cHovl1ns}"
-          curl -s -X GET "https://jzkvlgvnhlgvmumgqxpq.supabase.co/rest/v1/services?select=id&limit=1" \
-            -H "apikey: $KEY" \
-            -H "Authorization: Bearer $KEY"
+          
+          ping_table() {
+            local table="$1"
+            local url="https://jzkvlgvnhlgvmumgqxpq.supabase.co/rest/v1/${table}?select=id&limit=1"
+            echo "--> Pinging ${table}..."
+            
+            response=$(curl -s -w "\n%{http_code}" -X GET "$url" \
+              -H "apikey: $KEY" \
+              -H "Authorization: Bearer $KEY" \
+              -H "Cache-Control: no-cache, no-store, must-revalidate" \
+              -H "Pragma: no-cache" \
+              -H "X-Client-Info: keep-alive-ping")
+              
+            http_code=$(echo "$response" | tail -n1)
+            body=$(echo "$response" | sed '$d')
+            
+            echo "Status Code: $http_code"
+            echo "Response: $body"
+            
+            if [ "$http_code" -ne 200 ]; then
+              echo "::error::Failed to ping table '${table}'. Expected HTTP 200, got ${http_code}"
+              return 1
+            fi
+            echo "✓ Successfully pinged ${table}"
+          }
+
+          ping_table "services" || exit 1
+          ping_table "reviews" || exit 1
+          
+          echo "=========================================="
+          echo "All Supabase tables pinged successfully! Database is active."
