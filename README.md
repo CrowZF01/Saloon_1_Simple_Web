@@ -31,54 +31,44 @@ Official web platform for **Imar Salon Yogyakarta** featuring a responsive custo
 - **🎨 Elegantly Styled UI**: Custom responsive design using modern CSS variables, glassmorphism, subtle micro-interactions, and typography powered by *Playfair Display* & *Montserrat*.
 - **📸 Interactive Hero Slider**: Card-stack auto-cycling photo gallery highlighting salon styles and atmosphere.
 - **💈 Dynamic Services Catalog**: Auto-populated catalog fetched asynchronously from the Supabase database.
-- **🏷️ Interactive Pricing Directory**: Tabbed pricing categories with search filters and starting price indicators.
-- **⭐ Real-Time Review Carousel**: Dynamic Google & customer reviews synced with Supabase, complete with client-side relative time calculations (`timeAgo`) and avatar fallback generation.
+- **🏷️ Price List Page**: Full price list image that opens in a new tab for zooming or downloading.
+- **⭐ Real-Time Review Carousel**: Google reviews stored in Supabase, with client-side relative times (`timeAgo`), initial-letter avatar fallback, and an auto-sliding carousel that pauses on hover.
 
 ### 🤖 Smart AI Assistant (RAG Engine)
 - **🧠 Dynamic Database Retrieval**: Fetches real-time catalog items, pricing structures, and FAQs from Supabase to serve as grounding context.
 - **🎯 Scope Bounding & Fallback**: Programmatically restricted to respond *only* to Imar Salon queries, preventing hallucination or off-topic usage.
 - **💬 Direct WhatsApp Booking CTA**: Automatically detects booking intent and appends dynamic WhatsApp reservation call-to-action buttons.
-- **⚡ Lazy Loading & Caching**: Pre-fetches backend context on widget expand to ensure instantaneous conversational turns.
+- **🔐 Server-Side AI Proxy**: A Supabase Edge Function holds the OpenRouter key, builds the prompt from the database (cached for 5 minutes) and calls the model, so no secret ever reaches the browser.
 
 ---
 
 ## 🏗️ RAG & AI Architecture
 
-The AI Virtual Assistant utilizes a **Retrieval-Augmented Generation (RAG)** pipeline where real-time operational data is fetched from Supabase tables and injected into the **GPT-4o-mini** system prompt via OpenRouter.
+The AI Virtual Assistant uses a **Retrieval-Augmented Generation (RAG)** pipeline. The browser only sends the chat history to the `imar-chat` **Supabase Edge Function**; the function reads services, prices and FAQs from Supabase, injects them into the **GPT-4o-mini** system prompt, and calls OpenRouter with a key stored as a function secret.
 
 ```mermaid
 flowchart TD
     subgraph Client ["Client Browser (Vanilla JS)"]
-        User["User Opens Chat / Asks Question"] --> LazyLoad["lazyLoadDatabase() Triggered"]
-        LazyLoad --> Input["User Submits Query"]
+        User["User asks a question"] --> Invoke["supabase.functions.invoke('imar-chat')"]
+        Format["formatAiReply(): escape HTML, keep strong/br, add WA CTA"] --> ChatBubble["Render bubble in chat window"]
     end
 
-    subgraph Supabase ["Supabase Backend (PostgreSQL)"]
-        S1[("services Table")]
-        S2[("pricing_items Table")]
-        S3[("faqs Table")]
-        S4[("app_config Table (API Keys)")]
+    subgraph Edge ["Supabase Edge Function: imar-chat"]
+        Invoke --> Validate["Validate & cap messages"]
+        Validate --> Context["loadContext() (5 min cache)"]
+        Context --> Prompt["buildSystemPrompt()"]
+        Prompt --> Call["POST to OpenRouter with OPENROUTER_API_KEY secret"]
     end
 
-    subgraph RAG ["RAG Processing Engine"]
-        LazyLoad -->|Fetch Catalog| S1
-        LazyLoad -->|Fetch Prices| S2
-        LazyLoad -->|Fetch FAQs| S3
-        Input --> ContextBuilder["buildSystemPrompt()"]
-        S1 & S2 & S3 -->|Structured Data| ContextBuilder
-        S4 -->|Fetch OpenRouter Key| APIKey["Retrieve Key"]
+    subgraph DB ["Supabase PostgreSQL"]
+        S1[("services")]
+        S2[("pricing_items")]
+        S3[("faqs")]
     end
 
-    subgraph OpenRouter ["OpenRouter API Engine"]
-        APIKey & ContextBuilder & Input --> Payload["GPT-4o-mini Request Payload"]
-        Payload --> LLM["openai/gpt-4o-mini"]
-        LLM --> Response["Generated Natural Response"]
-    end
-
-    subgraph UI ["Widget Output"]
-        Response --> Formatter["Post-Processing (HTML & WA CTA Injector)"]
-        Formatter --> ChatBubble["Render Bubble in Chat Window"]
-    end
+    Context --> S1 & S2 & S3
+    Call --> LLM["openai/gpt-4o-mini"]
+    LLM --> Reply["{ reply }"] --> Format
 ```
 
 ---
@@ -88,8 +78,8 @@ flowchart TD
 | Domain | Technology / Library | Purpose |
 | :--- | :--- | :--- |
 | **Frontend** | HTML5 / Vanilla CSS3 / JavaScript (ES6+ Modules) | Lightweight, zero-dependency, ultra-fast web rendering |
-| **Backend & DB** | [Supabase](https://supabase.com/) (PostgreSQL DB) | Storing services, pricing, customer reviews, FAQs & configs |
-| **AI LLM Gateway** | [OpenRouter API](https://openrouter.ai/) | Gateway to execute `openai/gpt-4o-mini` |
+| **Backend & DB** | [Supabase](https://supabase.com/) (PostgreSQL DB) | Storing services, pricing, customer reviews & FAQs |
+| **AI LLM Gateway** | [OpenRouter API](https://openrouter.ai/) via a Supabase Edge Function (Deno) | Gateway to execute `openai/gpt-4o-mini` without exposing the key |
 | **Typography** | Google Fonts (*Montserrat*, *Playfair Display*) | Premium aesthetic and luxury styling |
 | **Icons & Media** | SVG Inline Icons & Optimized WebP Assets | Fast page performance & crisp visuals |
 
@@ -99,28 +89,32 @@ flowchart TD
 
 ```
 Saloon_1_Simple_Web/
-├── README.md                          # Comprehensive Project Documentation
-└── imar-saloon/                       # Application Root Directory
-    ├── index.html                     # Landing Page (Hero, Services, Reviews Carousel)
-    ├── assets/                        # High-resolution WebP images & logos
-    │   ├── logo_imar.webp
-    │   ├── logo_imar_peachpuff.webp
-    │   └── photo1.webp ... photo9.webp
+├── README.md                          # Project documentation
+├── .github/workflows/
+│   └── supabase-ping.yml              # Pings Supabase every 2 days so the free project is not paused
+├── supabase/functions/
+│   └── imar-chat/index.ts             # Edge Function: builds the prompt & calls OpenRouter server-side
+└── imar-saloon/                       # Application root (static site)
+    ├── index.html                     # Landing page (hero, services, reviews carousel)
+    ├── assets/                        # WebP photos, logos & price list image
     ├── connection/
-    │   └── supabase.js                # Supabase ESM Client Initializer
+    │   └── supabase.js                # Supabase ESM client (publishable key only)
     ├── css/
-    │   ├── assistant.css              # AI Floating Chat Widget Styles
-    │   ├── mainPage.css               # Landing Page & Global Responsive Token Styles
-    │   ├── pricingPage.css            # Pricing Catalog Grid & Category Tabs
-    │   └── reviewPage.css             # Customer Review List & Modal Form Styles
+    │   ├── aboutPage.css              # About page & map
+    │   ├── assistant.css              # AI floating chat widget
+    │   ├── mainPage.css               # Landing page & global responsive styles
+    │   ├── pricingPage.css            # Price list page
+    │   └── reviewPage.css             # Review grid page
     ├── js/
-    │   ├── assistant.js               # RAG AI Chatbot Logic & OpenRouter Client
-    │   ├── reviews.js                 # Dynamic Review Fetching, Filters & Carousel
-    │   └── services.js                # Dynamic Services Loader from Supabase
+    │   ├── assistant.js               # Chat widget; calls the imar-chat Edge Function
+    │   ├── escape.js                  # HTML escaping helpers for database & AI content
+    │   ├── reveal.js                  # Scroll-reveal fade-in animations
+    │   ├── reviews.js                 # Review fetching, carousel & grid
+    │   └── services.js                # Services loader from Supabase
     └── pages/
-        ├── aboutPage.html             # About Us Page & Salon Details
-        ├── pricingPage.html           # Full Interactive Pricing Page
-        └── reviewPage.html            # Dedicated Reviews & Feedback Submission Page
+        ├── aboutPage.html             # About us, opening hours, Leaflet map
+        ├── pricingPage.html           # Price list
+        └── reviewPage.html            # All customer reviews
 ```
 
 ---
@@ -130,62 +124,52 @@ Saloon_1_Simple_Web/
 The backend database runs on **Supabase PostgreSQL**. The table structures supporting the application and AI context retrieval are outlined below:
 
 ### 1. `services`
-Stores top-level service categories.
+Top-level service categories (also shown as cards on the landing page).
 ```sql
 CREATE TABLE services (
     id BIGINT PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
     name TEXT NOT NULL,
     description TEXT,
-    image TEXT,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+    image TEXT              -- path relative to imar-saloon/, e.g. assets/photo2.webp
 );
 ```
 
 ### 2. `pricing_items`
-Stores individual service pricing details linked to `services`.
+Individual service prices linked to `services`.
 ```sql
 CREATE TABLE pricing_items (
     id BIGINT PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
     service_id BIGINT REFERENCES services(id) ON DELETE CASCADE,
     item_name TEXT NOT NULL,
     price NUMERIC NOT NULL,
-    is_starting_price BOOLEAN DEFAULT FALSE,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+    is_starting_price BOOLEAN DEFAULT FALSE
 );
 ```
 
 ### 3. `faqs`
-Stores Frequently Asked Questions injected into the RAG Assistant prompt context.
+Frequently asked questions injected into the assistant's prompt.
 ```sql
 CREATE TABLE faqs (
     id BIGINT PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
     question TEXT NOT NULL,
-    answer TEXT NOT NULL,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+    answer TEXT NOT NULL
 );
 ```
 
 ### 4. `reviews`
-Stores customer testimonials displayed on the homepage and review page.
+Customer reviews shown on the landing page and review page, newest `date` first.
 ```sql
 CREATE TABLE reviews (
     id BIGINT PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
     name TEXT NOT NULL,
-    rating INT CHECK (rating >= 1 AND rating <= 5),
+    avatar TEXT,            -- http(s) image URL; falls back to an initial
+    rating NUMERIC CHECK (rating >= 1 AND rating <= 5),
     review_text TEXT NOT NULL,
-    avatar TEXT,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+    date TIMESTAMP WITH TIME ZONE
 );
 ```
 
-### 5. `app_config`
-Stores secure key-value app configurations (e.g., OpenRouter API key).
-```sql
-CREATE TABLE app_config (
-    key TEXT PRIMARY KEY,
-    value TEXT NOT NULL
-);
-```
+All four tables only need public **read** access (RLS `SELECT` policy for `anon`). No table should allow public writes.
 
 ---
 
@@ -209,36 +193,43 @@ Since the application uses standard JavaScript ES Modules (`import/export`), run
 npx serve imar-saloon
 ```
 
-**Using VS Code Live Server:**
-1. Open the project folder in VS Code.
-2. Right-click [`imar-saloon/index.html`](file:///c:/Users/felix/OneDrive/Documents/GitHub/Saloon_1_Simple_Web/imar-saloon/index.html).
-3. Select **"Open with Live Server"**.
+**Using VS Code Live Server:** right-click `imar-saloon/index.html` and select **"Open with Live Server"**.
+
+### Step 3: Deploy the AI Assistant Edge Function
+The chat widget needs the `imar-chat` function. With the [Supabase CLI](https://supabase.com/docs/guides/cli):
+```bash
+supabase login
+supabase secrets set OPENROUTER_API_KEY=<your-openrouter-key> --project-ref jzkvlgvnhlgvmumgqxpq
+supabase functions deploy imar-chat --no-verify-jwt --project-ref jzkvlgvnhlgvmumgqxpq
+```
+`--no-verify-jwt` is required because the site uses a publishable key (`sb_publishable_…`), which is not a JWT.
 
 ---
 
 ## 🤖 How the RAG AI Assistant Works
 
-1. **Context Pre-fetching**: When a user opens the chat widget for the first time, [`lazyLoadDatabase()`](file:///c:/Users/felix/OneDrive/Documents/GitHub/Saloon_1_Simple_Web/imar-saloon/js/assistant.js#L125) fetches services, pricing, and FAQs from Supabase and caches them in memory.
-2. **Dynamic Context Building**: Before sending a message to OpenRouter, [`buildSystemPrompt()`](file:///c:/Users/felix/OneDrive/Documents/GitHub/Saloon_1_Simple_Web/imar-saloon/js/assistant.js#L207) formats cached database records into structured plain text within the LLM's system prompt.
-3. **Strict Persona Control**: System instructions direct the model to answer politely, strictly adhere to prices/services listed, reject unrelated queries (e.g., math, coding), and address customers warmly using *"Kak"*.
-4. **Intent Detection & CTA Injection**: If a response discusses booking or reservation, the assistant dynamically appends a WhatsApp click-to-chat CTA button directly inside the chat window.
+1. **Server-side context**: The `imar-chat` Edge Function loads services, pricing and FAQs from Supabase and caches them in memory for 5 minutes.
+2. **Prompt building**: `buildSystemPrompt()` (in `supabase/functions/imar-chat/index.ts`) formats the records into the system prompt. The browser cannot change this prompt; it only sends up to 10 user/assistant messages of at most 1,000 characters each.
+3. **Strict persona control**: System instructions direct the model to answer politely, stick to the listed prices/services, reject unrelated queries (e.g., math, coding), and address customers warmly as *"Kak"*.
+4. **Safe rendering & WhatsApp CTA**: `formatAiReply()` in `js/assistant.js` escapes the reply, keeps only `<strong>` and `<br>`, and appends a WhatsApp booking button when the reply mentions booking or reservation.
 
 ---
 
 ## 📱 Web Pages Overview
 
 - **`index.html` (Beranda)**: Full landing experience featuring brand values, hero photo carousel, highlighted services grid, real-time review slider, and booking CTA.
-- **`pages/pricingPage.html` (Daftar Harga)**: Complete breakdown of hair care, hair styling, coloring, and makeup services with interactive filters.
-- **`pages/reviewPage.html` (Ulasan)**: Customer feedback feed with rating stats, breakdown bars, and review submission dialog.
+- **`pages/pricingPage.html` (Daftar Harga)**: Full price list image (tap to open it full size) and a WhatsApp CTA.
+- **`pages/reviewPage.html` (Ulasan)**: Grid of all customer reviews from Supabase, with a "Write a review" link to Google.
 - **`pages/aboutPage.html` (Tentang Kami)**: Salon story, opening hours, location details with map integration, and contact channels.
 
 ---
 
 ## 🔒 Security & Best Practices
 
-- **Centralized Config Storage**: API keys are securely retrieved from Supabase `app_config` table rather than hardcoded in public repositories.
-- **Client-Side Sanitization**: Automatic HTML formatting sanitizes markdown bold syntax and validates time/day ranges.
-- **Graceful Network Fallback**: Displays fallback messages with direct WhatsApp links if connection to OpenRouter or Supabase experiences latency.
+- **No secrets in the browser**: The OpenRouter key is stored only as an Edge Function secret (`OPENROUTER_API_KEY`). The site ships just the Supabase publishable key, which can only read the public tables.
+- **Escaped content**: Everything read from the database or returned by the AI is HTML-escaped before rendering (`js/escape.js`); avatar images only accept `http(s)` URLs.
+- **Bounded AI proxy**: The Edge Function builds the system prompt itself and caps message count and length, so it cannot be used as a general-purpose free LLM endpoint.
+- **Graceful fallback**: If the assistant is unreachable, the widget shows a WhatsApp link instead.
 
 ---
 

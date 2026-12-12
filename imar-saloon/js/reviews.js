@@ -1,4 +1,5 @@
 import { supabase } from "../connection/supabase.js";
+import { escapeHtml, safeHttpUrl } from "./escape.js";
 
 /**
  * Converts a timestamp (ISO string / Date) to a human-readable relative time.
@@ -50,12 +51,13 @@ function getAvatarColor(name) {
 }
 
 function getAvatarHtml(name, avatar) {
-  if (avatar && avatar.trim().startsWith("http")) {
-    return `<img src="${avatar}" alt="${name}" class="reviewer-img" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
-                <div class="initials-avatar" style="background-color: ${getAvatarColor(name)}; display:none;">${name.charAt(0).toUpperCase()}</div>`;
-  }
-  const initial = name ? name.charAt(0).toUpperCase() : "U";
+  const initial = escapeHtml(name ? name.charAt(0).toUpperCase() : "U");
   const color = getAvatarColor(name);
+  const avatarUrl = safeHttpUrl(avatar);
+  if (avatarUrl) {
+    return `<img src="${escapeHtml(avatarUrl)}" alt="${escapeHtml(name)}" class="reviewer-img" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                <div class="initials-avatar" style="background-color: ${color}; display:none;">${initial}</div>`;
+  }
   return `<div class="initials-avatar" style="background-color: ${color}; display:flex;">${initial}</div>`;
 }
 
@@ -83,15 +85,15 @@ function createReviewCard(review, index = 0, addReveal = false) {
                     ${getAvatarHtml(review.name, review.avatar)}
                 </div>
                 <div class="reviewer-meta">
-                    <span class="reviewer-name">${review.name}</span>
-                    <span class="review-date">${timeAgo(review.date)}</span>
+                    <span class="reviewer-name">${escapeHtml(review.name)}</span>
+                    <span class="review-date">${escapeHtml(timeAgo(review.date))}</span>
                 </div>
             </div>
             <img class="google-logo" src="https://cdn.trustindex.io/assets/platform/Google/icon.svg" alt="Google">
         </div>
         <div class="review-rating-row">
             <div class="stars-container">
-                ${generateStars(review.rating)}
+                ${generateStars(Number(review.rating) || 0)}
             </div>
             <span class="verified-badge" title="Verified Google Review">
                 <svg viewBox="0 0 24 24" class="verified-svg">
@@ -99,7 +101,7 @@ function createReviewCard(review, index = 0, addReveal = false) {
                 </svg>
             </span>
         </div>
-        <p class="review-content-text">${review.review_text}</p>
+        <p class="review-content-text">${escapeHtml(review.review_text)}</p>
     `;
   return card;
 }
@@ -220,8 +222,10 @@ function setupCarousel() {
     });
   });
 
-  // Auto slide every 6 seconds
-  let autoSlideInterval = setInterval(() => {
+  // Auto slide every 6 seconds; pauses while the user hovers or touches the track.
+  let autoSlideInterval = null;
+
+  const autoSlide = () => {
     const cardWidth = getCardWidth();
     if (cardWidth === 0) return;
     const isEnd =
@@ -237,16 +241,26 @@ function setupCarousel() {
         behavior: "smooth",
       });
     }
-  }, 6000);
-
-  const resetInterval = () => {
-    clearInterval(autoSlideInterval);
   };
 
-  track.addEventListener("mouseenter", resetInterval);
-  track.addEventListener("touchstart", resetInterval, { passive: true });
-  prevBtn.addEventListener("click", resetInterval);
-  nextBtn.addEventListener("click", resetInterval);
+  const stopAutoSlide = () => {
+    clearInterval(autoSlideInterval);
+    autoSlideInterval = null;
+  };
+
+  const startAutoSlide = () => {
+    stopAutoSlide();
+    autoSlideInterval = setInterval(autoSlide, 6000);
+  };
+
+  startAutoSlide();
+
+  track.addEventListener("mouseenter", stopAutoSlide);
+  track.addEventListener("mouseleave", startAutoSlide);
+  track.addEventListener("touchstart", stopAutoSlide, { passive: true });
+  track.addEventListener("touchend", startAutoSlide, { passive: true });
+  prevBtn.addEventListener("click", startAutoSlide);
+  nextBtn.addEventListener("click", startAutoSlide);
 }
 
 if (document.readyState === "loading") {

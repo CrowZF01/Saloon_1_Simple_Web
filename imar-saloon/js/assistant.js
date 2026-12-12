@@ -1,12 +1,10 @@
 import { supabase } from '../connection/supabase.js';
+import { escapeHtml } from './escape.js';
 
-let OPENROUTER_API_KEY = "";
-const OPENROUTER_MODEL = "openai/gpt-4o-mini";
-
-let cachedServices = [];
-let cachedPricingItems = [];
-let cachedFaqs = [];
-let isDataLoaded = false;
+// The OpenRouter call and the system prompt live in the `imar-chat` Supabase
+// Edge Function (supabase/functions/imar-chat), so no API key reaches the browser.
+const CHAT_FUNCTION = 'imar-chat';
+const MAX_HISTORY = 10;
 
 let chatHistory = [];
 
@@ -97,7 +95,6 @@ function setupEventListeners() {
         chatWindow.classList.toggle('active');
         if (chatWindow.classList.contains('active')) {
             inputField.focus();
-            lazyLoadDatabase();
         }
     });
 
@@ -120,34 +117,6 @@ function setupEventListeners() {
             handleUserMessage(question);
         });
     });
-}
-
-async function lazyLoadDatabase() {
-    if (isDataLoaded) return;
-
-    try {
-        console.log("Mengambil data referensi dari Supabase...");
-
-        const { data: services, error: sErr } = await supabase
-            .from('services')
-            .select('*');
-        if (!sErr && services) cachedServices = services;
-
-        const { data: pricing, error: pErr } = await supabase
-            .from('pricing_items')
-            .select('*');
-        if (!pErr && pricing) cachedPricingItems = pricing;
-
-        const { data: faqs, error: fErr } = await supabase
-            .from('faqs')
-            .select('*');
-        if (!fErr && faqs) cachedFaqs = faqs;
-
-        isDataLoaded = true;
-        console.log("Data referensi berhasil dimuat ke cache.");
-    } catch (err) {
-        console.error("Gagal mengambil data dari Supabase:", err);
-    }
 }
 
 function appendMessage(text, sender, isHtml = false) {
@@ -186,199 +155,95 @@ function removeTypingIndicator() {
     }
 }
 
+function trimHistory() {
+    while (chatHistory.length > MAX_HISTORY) chatHistory.shift();
+}
+
 async function handleUserMessage(messageText) {
     appendMessage(messageText, 'user');
 
     chatHistory.push({ role: "user", content: messageText });
-    if (chatHistory.length > 10) chatHistory.shift();
+    trimHistory();
 
     showTypingIndicator();
-
-    const reply = await getAiResponse();
-
+    const rawReply = await getAiResponse();
     removeTypingIndicator();
 
-    appendMessage(reply, 'assistant', true);
+    if (rawReply === null) {
+        // Drop the unanswered question so the next request does not carry it twice.
+        chatHistory.pop();
+        appendMessage(`Maaf Kak, saat ini jaringan saya sedang sibuk. Silakan hubungi kami langsung via WhatsApp untuk pertanyaan darurat ya! 🌸${WHATSAPP_CTA_HTML}`, 'assistant', true);
+        return;
+    }
 
-    chatHistory.push({ role: "assistant", content: reply.replace(/<[^>]*>/g, '') });
-    if (chatHistory.length > 10) chatHistory.shift();
+    appendMessage(formatAiReply(rawReply), 'assistant', true);
+
+    chatHistory.push({ role: "assistant", content: rawReply });
+    trimHistory();
 }
 
-function buildSystemPrompt() {
-    let pricingContext = "";
-    if (cachedServices.length > 0) {
-        cachedServices.forEach(category => {
-            pricingContext += `\nKategori: ${category.name}\n`;
-            const items = cachedPricingItems.filter(item => item.service_id === category.id);
-            if (items.length > 0) {
-                items.forEach(item => {
-                    const priceFormatted = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(item.price);
-                    const prefix = item.is_starting_price ? "Mulai dari " : "";
-                    pricingContext += `- ${item.item_name}: ${prefix}${priceFormatted}\n`;
-                });
-            } else {
-                pricingContext += `- (Tidak ada rincian item)\n`;
-            }
-        });
-    } else {
-        pricingContext = `
-        - Pot + Blow: Rp 30.000
-        - Potong: Rp 20.000
-        - Cuci Kering: Rp 20.000
-        - Cuci Blow: Mulai dari Rp 30.000
-        - Catok Lurus: Mulai dari Rp 20.000
-        - Catok Curly: Mulai dari Rp 35.000
-        - Colouring: Mulai dari Rp 85.000
-        - Highlight: Mulai dari Rp 100.000
-        - Smoothing: Mulai dari Rp 160.000
-        - Smoothing Keratin: Mulai dari Rp 185.000
-        - Creambath: Mulai dari Rp 50.000
-        - Hairmask: Mulai dari Rp 60.000
-        - Keriting Gantung: Mulai dari Rp 160.000
-        - Facial: Mulai dari Rp 50.000
-        - Make-Up Hairdo: Mulai dari Rp 175.000
-        - Sewa Kebaya: Mulai dari Rp 75.000
-        - Sewa Jas: Mulai dari Rp 100.000
-        `;
-    }
-
-    let faqContext = "";
-    if (cachedFaqs.length > 0) {
-        cachedFaqs.forEach((faq, index) => {
-            faqContext += `${index + 1}. Q: ${faq.question} | A: ${faq.answer}\n`;
-        });
-    }
-
-    const systemPrompt = `
-Kamu adalah asisten virtual resmi Imar Salon (salon kecantikan di Yogyakarta). Tugasmu adalah membantu menjawab pertanyaan calon pelanggan dengan ramah, hangat, sopan, dan profesional.
-
-ATURAN PERILAKU:
-1. Selalu panggil pelanggan dengan sebutan "Kak" atau "Kakak".
-2. Gunakan gaya bahasa yang ramah, sopan, dan berikan emoji salon yang manis (🌸, ✂️, 💅, 💇‍♀️, ✨) sewajarnya agar terkesan hangat.
-3. Jawablah secara singkat dan padat agar mudah dibaca di layar chat yang kecil.
-4. Jika pelanggan bertanya tentang RESERVASI / BOOKING / PESAN TEMPAT, informasikan bahwa reservasi dilakukan langsung dengan mengklik link WhatsApp admin yang kamu sediakan.
-5. PENTING: Kamu HANYA boleh menjawab pertanyaan seputar Imar Salon (seperti harga, layanan, lokasi, jam buka, pembayaran, dll.). Jika pengguna menanyakan hal lain di luar salon (misalnya tentang matematika, coding, berita politik, resep makanan, dll.), tolaklah secara halus dan katakan bahwa kamu hanya asisten virtual Imar Salon.
-6. PENTING: Jangan berhalusinasi atau mengada-ada layanan/harga yang tidak ada di daftar di bawah ini. Jika ada layanan yang ditanyakan tetapi tidak ada di daftar, katakan layanan tersebut belum tersedia saat ini.
-
-INFORMASI TOKO (STATIS):
-- Nama Salon: Imar Salon
-- Slogan: Salon Simple & Sederhana
-- Alamat: JL. Demakan no 94, Daerah Istimewa Yogyakarta (DIY), Indonesia (Bisa dicari di Google Maps).
-- Jam Buka: Senin - Minggu, pukul 08:00 - 21:00 WIB.
-- Nomor Kontak WhatsApp: +62 815-7092-463 (Pesan chat saja, tidak menerima telepon langsung).
-
-DAFTAR LAYANAN & HARGA AKTUAL (DARI DATABASE):
-${pricingContext}
-
-TANYA JAWAB UMUM / FAQ OPERASIONAL (DARI DATABASE):
-${faqContext}
-
-FORMAT JAWABAN:
-Jika memberikan rekomendasi booking/reservasi, selalu sertakan arahan untuk menghubungi WhatsApp. Kamu bisa menggunakan format HTML sederhana (seperti <strong>teks tebal</strong> atau <br> untuk baris baru) untuk merapikan jawabanmu agar enak dilihat di chat. Jangan gunakan markdown bold (**), gunakan tag <strong>.
+const WHATSAPP_CTA_HTML = `
+    <br>
+    <a href="https://wa.me/628157092463?text=Halo%20Imar%20Salon,%20saya%20ingin%20melakukan%20reservasi..." target="_blank" rel="noopener" class="assistant-whatsapp-cta-bubble">
+        <svg viewBox="0 0 24 24">
+            <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946C.06 5.348 5.397.01 12.008.01c3.202.001 6.212 1.246 8.477 3.513 2.262 2.268 3.507 5.28 3.505 8.484-.004 6.657-5.34 11.997-11.953 11.997-2.005-.001-3.973-.502-5.724-1.458L0 24zm6.59-4.846c1.6.95 3.188 1.449 4.825 1.451 5.436 0 9.86-4.37 9.864-9.799.002-2.63-1.023-5.101-2.885-6.97C16.388 1.966 13.92 .941 11.99.94c-5.439 0-9.865 4.37-9.87 9.8-.001 1.748.463 3.456 1.343 4.966l-.993 3.626 3.73-.978zM16.51 14.88c-.28-.14-1.658-.818-1.916-.912-.258-.094-.446-.14-.633.14-.188.28-.727.912-.89 1.099-.163.188-.326.21-.606.07-.28-.14-1.182-.435-2.251-1.39-.83-.74-1.39-1.654-1.553-1.934-.163-.28-.018-.431.122-.571.125-.125.28-.326.42-.49.14-.163.188-.28.28-.467.094-.188.047-.35-.023-.49-.07-.14-.633-1.523-.867-2.087-.228-.548-.46-.474-.633-.483-.163-.008-.35-.01-.537-.01-.188 0-.49.07-.747.35-.258.28-.983.959-.983 2.339 0 1.38 1.004 2.71 1.144 2.897.14.188 1.977 3.019 4.79 4.23.67.288 1.192.46 1.6.592.673.214 1.285.184 1.768.111.539-.08 1.658-.677 1.89-1.332.233-.654.233-1.215.163-1.332-.07-.116-.258-.186-.538-.326z"/>
+        </svg>
+        Hubungi via WhatsApp
+    </a>
 `;
 
-    return systemPrompt;
+/**
+ * Turns the model's text into safe HTML: everything is escaped first, then only
+ * <strong> and <br> (which the prompt allows) are restored.
+ */
+function formatAiReply(rawReply) {
+    let html = escapeHtml(rawReply)
+        .replace(/&lt;(\/?)strong&gt;/gi, '<$1strong>')
+        .replace(/&lt;br\s*\/?&gt;/gi, '<br>')
+        .replace(/\*\*([\s\S]*?)\*\*/g, '<strong>$1</strong>');
+
+    html = html.replace(/(\s+-\s+)/g, (match, p1, offset, string) => {
+        const before = string.slice(Math.max(0, offset - 15), offset).trim();
+        const after = string.slice(offset + match.length, offset + match.length + 15).trim();
+
+        const isTimeRange = /\d{2}[:\.]\d{2}$/.test(before) && /^\d{2}[:\.]\d{2}/.test(after);
+        const dayNames = /senin|selasa|rabu|kamis|jumat|sabtu|minggu/i;
+        const isDayRange = dayNames.test(before) && dayNames.test(after);
+
+        if (isTimeRange || isDayRange) {
+            return match;
+        }
+
+        if (before.endsWith('<br>')) {
+            return ' - ';
+        }
+
+        return '<br>- ';
+    });
+
+    const lowerReply = rawReply.toLowerCase();
+    if (lowerReply.includes("reservasi") || lowerReply.includes("booking") || lowerReply.includes("wa.me") || lowerReply.includes("hubungi whatsapp")) {
+        html += WHATSAPP_CTA_HTML;
+    }
+
+    return html;
 }
 
+/** Returns the model's reply text, or null when the assistant is unreachable. */
 async function getAiResponse() {
-    if (!OPENROUTER_API_KEY) {
-        try {
-            const { data, error } = await supabase
-                .from('app_config')
-                .select('value')
-                .eq('key', 'openrouter_key')
-                .single();
-
-            if (!error && data && data.value) {
-                OPENROUTER_API_KEY = data.value;
-            } else {
-                console.error("Gagal mengambil API Key dari Supabase:", error);
-            }
-        } catch (err) {
-            console.error("Error fetching API Key:", err);
-        }
-    }
-
-    if (!OPENROUTER_API_KEY) {
-        return `
-            <strong>Pemberitahuan Sistem:</strong><br>
-            Halo! Chatbot gagal memuat API Key dari database Supabase. Pastikan tabel <code>app_config</code> Anda terisi dengan benar.
-        `;
-    }
-
     try {
-        const systemPrompt = buildSystemPrompt();
-
-        const messagesPayload = [
-            { role: "system", content: systemPrompt },
-            ...chatHistory
-        ];
-
-        const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-            method: "POST",
-            headers: {
-                "Authorization": `Bearer ${OPENROUTER_API_KEY}`,
-                "Content-Type": "application/json",
-                "HTTP-Referer": window.location.origin,
-                "X-Title": "Imar Salon Assistant"
-            },
-            body: JSON.stringify({
-                model: OPENROUTER_MODEL,
-                messages: messagesPayload,
-                temperature: 0.7,
-                max_tokens: 400
-            })
+        const { data, error } = await supabase.functions.invoke(CHAT_FUNCTION, {
+            body: { messages: chatHistory }
         });
 
-        if (!response.ok) {
-            throw new Error(`HTTP Error! Status: ${response.status}`);
+        if (error) throw error;
+        if (!data || typeof data.reply !== 'string' || !data.reply.trim()) {
+            throw new Error('Balasan kosong dari asisten');
         }
-
-        const data = await response.json();
-        let aiReply = data.choices[0].message.content;
-
-        if (aiReply) {
-            aiReply = aiReply.replace(/\*\*([\s\S]*?)\*\*/g, '<strong>$1</strong>');
-
-            aiReply = aiReply.replace(/(\s+-\s+)/g, (match, p1, offset, string) => {
-                const before = string.slice(Math.max(0, offset - 15), offset).trim();
-                const after = string.slice(offset + match.length, offset + match.length + 15).trim();
-                
-                const isTimeRange = /\d{2}[:\.]\d{2}$/.test(before) && /^\d{2}[:\.]\d{2}/.test(after);
-                const dayNames = /senin|selasa|rabu|kamis|jumat|sabtu|minggu/i;
-                const isDayRange = dayNames.test(before) && dayNames.test(after);
-                
-                if (isTimeRange || isDayRange) {
-                    return match;
-                }
-                
-                if (before.endsWith('<br>') || before.endsWith('<br/>') || before.endsWith('<br />')) {
-                    return ' - ';
-                }
-                
-                return '<br>- ';
-            });
-        }
-
-        const lowerReply = aiReply.toLowerCase();
-        if (lowerReply.includes("reservasi") || lowerReply.includes("booking") || lowerReply.includes("wa.me") || lowerReply.includes("hubungi whatsapp")) {
-            const waButtonHtml = `
-                <br>
-                <a href="https://wa.me/628157092463?text=Halo%20Imar%20Salon,%20saya%20ingin%20melakukan%20reservasi..." target="_blank" class="assistant-whatsapp-cta-bubble">
-                    <svg viewBox="0 0 24 24">
-                        <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946C.06 5.348 5.397.01 12.008.01c3.202.001 6.212 1.246 8.477 3.513 2.262 2.268 3.507 5.28 3.505 8.484-.004 6.657-5.34 11.997-11.953 11.997-2.005-.001-3.973-.502-5.724-1.458L0 24zm6.59-4.846c1.6.95 3.188 1.449 4.825 1.451 5.436 0 9.86-4.37 9.864-9.799.002-2.63-1.023-5.101-2.885-6.97C16.388 1.966 13.92 .941 11.99.94c-5.439 0-9.865 4.37-9.87 9.8-.001 1.748.463 3.456 1.343 4.966l-.993 3.626 3.73-.978zM16.51 14.88c-.28-.14-1.658-.818-1.916-.912-.258-.094-.446-.14-.633.14-.188.28-.727.912-.89 1.099-.163.188-.326.21-.606.07-.28-.14-1.182-.435-2.251-1.39-.83-.74-1.39-1.654-1.553-1.934-.163-.28-.018-.431.122-.571.125-.125.28-.326.42-.49.14-.163.188-.28.28-.467.094-.188.047-.35-.023-.49-.07-.14-.633-1.523-.867-2.087-.228-.548-.46-.474-.633-.483-.163-.008-.35-.01-.537-.01-.188 0-.49.07-.747.35-.258.28-.983.959-.983 2.339 0 1.38 1.004 2.71 1.144 2.897.14.188 1.977 3.019 4.79 4.23.67.288 1.192.46 1.6.592.673.214 1.285.184 1.768.111.539-.08 1.658-.677 1.89-1.332.233-.654.233-1.215.163-1.332-.07-.116-.258-.186-.538-.326z"/>
-                    </svg>
-                    Hubungi via WhatsApp
-                </a>
-            `;
-            aiReply += waButtonHtml;
-        }
-
-        return aiReply;
-
+        return data.reply;
     } catch (err) {
-        console.error("Gagal melakukan fetch ke OpenRouter:", err);
-        return `Maaf Kak, saat ini jaringan saya sedang sibuk. Silakan hubungi kami langsung via WhatsApp untuk pertanyaan darurat ya! 🌸`;
+        console.error("Gagal menghubungi asisten Imar Salon:", err);
+        return null;
     }
 }
 

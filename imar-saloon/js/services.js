@@ -1,4 +1,5 @@
 import { supabase } from '../connection/supabase.js'
+import { escapeHtml } from './escape.js'
 
 async function loadServices() {
     const container = document.getElementById('services-grid')
@@ -24,10 +25,10 @@ async function loadServices() {
 
                 card.innerHTML = `
                     <div class="service-img-wrapper">
-                        <img src="${service.image}" alt="${service.name}">
+                        <img src="${escapeHtml(service.image)}" alt="${escapeHtml(service.name)}">
                     </div>
-                    <h3>${service.name}</h3>
-                    <p>${service.description}</p>
+                    <h3>${escapeHtml(service.name)}</h3>
+                    <p>${escapeHtml(service.description)}</p>
                     <a href="pages/pricingPage.html" class="service-link">Lihat Detail Harga</a>
                 `
                 container.appendChild(card)
