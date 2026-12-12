@@ -281,17 +281,17 @@
     background-color: #25d366;
     color: white;
     text-decoration: none;
-    border-radius: 8px;
+    border-radius: 4px;
     font-weight: 600;
     font-size: 12px;
+    letter-spacing: 0.4px;
     transition: var(--assistant-transition);
-    box-shadow: 0 4px 10px rgba(37, 211, 102, 0.2);
+    box-shadow: 0 8px 18px -10px rgba(37, 211, 102, 0.55);
 }
 
 .assistant-whatsapp-cta-bubble:hover {
-    background-color: #20ba5a;
+    background-color: #1ebe5a;
     transform: translateY(-1px);
-    box-shadow: 0 6px 14px rgba(37, 211, 102, 0.3);
 }
 
 .assistant-whatsapp-cta-bubble svg {

@@ -16,33 +16,94 @@
 }
 
 
+/* Story: photo on one side, text and key figures on the other */
 .about-story-section {
   width: 100%;
-  max-width: 800px;
-  text-align: center;
-  margin-bottom: 60px;
+  max-width: 1100px;
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: 64px;
+  align-items: center;
+  margin-bottom: 80px;
   padding: 0 20px;
+}
+
+.about-story-media {
+  aspect-ratio: 4 / 5;
+  border: 6px solid var(--white);
+  outline: 1px solid var(--line-gold);
+  border-radius: 3px;
+  overflow: hidden;
+  box-shadow: var(--shadow-soft);
+}
+
+.about-story-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.story-content {
+  text-align: left;
 }
 
 .story-content h3 {
   font-family: 'Playfair Display', serif;
-  font-size: 26px;
-  font-weight: 600;
+  font-size: 28px;
+  font-weight: 500;
+  font-style: italic;
   color: var(--primary-color);
   margin-bottom: 20px;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.2px;
 }
 
 .story-content p {
   font-family: 'Montserrat', sans-serif;
   font-size: 15px;
-  color: #555555;
+  color: var(--ink-soft);
   line-height: 1.8;
   margin-bottom: 20px;
 }
 
+.about-stats {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 34px;
+  border-top: 1px solid var(--line-gold);
+  border-bottom: 1px solid var(--line-gold);
+}
+
+.about-stats li {
+  padding: 22px 12px;
+  text-align: center;
+}
+
+.about-stats li + li {
+  border-left: 1px solid var(--line-gold);
+}
+
+.about-stats strong {
+  display: block;
+  font-family: 'Playfair Display', serif;
+  font-size: 34px;
+  font-weight: 500;
+  color: var(--accent-gold-deep);
+  line-height: 1.1;
+  margin-bottom: 6px;
+}
+
+.about-stats span {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
 .story-content p strong {
-  color: var(--accent-gold);
+  color: var(--accent-gold-deep);
   font-weight: 600;
 }
 
@@ -63,10 +124,11 @@
 .about-image-card {
   position: relative;
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: 3px;
   aspect-ratio: 4 / 5;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.03);
-  border: 1px solid rgba(197, 168, 128, 0.15);
+  box-shadow: 0 14px 40px -24px rgba(120, 92, 56, 0.25);
+  border: 6px solid var(--white);
+  outline: 1px solid var(--line-gold);
   background-color: var(--white);
   transition: var(--transition-smooth);
 }
@@ -79,9 +141,8 @@
 }
 
 .about-image-card:hover {
-  transform: translateY(-8px);
-  box-shadow: 0 20px 40px rgba(197, 168, 128, 0.18);
-  border-color: var(--accent-gold);
+  transform: translateY(-6px);
+  box-shadow: var(--shadow-soft);
 }
 
 .about-image-card:hover img {
@@ -122,28 +183,45 @@
 .info-card {
   background: var(--white);
   padding: 40px;
-  border-radius: 8px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.02);
-  border: 1px solid rgba(197, 168, 128, 0.12);
+  border-radius: 3px;
+  box-shadow: 0 14px 40px -24px rgba(120, 92, 56, 0.25);
+  border: 1px solid var(--line-gold);
   transition: var(--transition-smooth);
 }
 
 .info-card:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 15px 35px rgba(197, 168, 128, 0.1);
-  border-color: rgba(197, 168, 128, 0.3);
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-soft);
+  border-color: rgba(197, 168, 128, 0.55);
 }
 
 .info-icon {
-  font-size: 32px;
-  margin-bottom: 20px;
-  color: var(--accent-gold);
+  width: 52px;
+  height: 52px;
+  margin-bottom: 22px;
+  border: 1px solid var(--line-gold);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent-gold-deep);
+  background-color: var(--bg-cream);
+}
+
+.info-icon-svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .info-card h3 {
   font-family: 'Playfair Display', serif;
-  font-size: 22px;
-  font-weight: 600;
+  font-size: 23px;
+  font-weight: 500;
   margin-bottom: 15px;
   color: var(--primary-color);
 }
@@ -151,15 +229,16 @@
 .info-card .info-highlight {
   font-family: 'Montserrat', sans-serif;
   font-size: 15px;
-  font-weight: 600;
-  color: var(--accent-gold);
+  font-weight: 500;
+  line-height: 1.6;
+  color: var(--accent-gold-deep);
   margin-bottom: 15px;
 }
 
 .info-card p {
   font-family: 'Montserrat', sans-serif;
   font-size: 14px;
-  color: #666666;
+  color: var(--ink-muted);
   line-height: 1.7;
 }
 
@@ -173,9 +252,9 @@
 .about-map {
   width: 100%;
   height: 250px;
-  border-radius: 8px;
+  border-radius: 2px;
   margin-top: 25px;
-  border: 1px solid rgba(197, 168, 128, 0.25);
+  border: 1px solid var(--line-gold);
   box-shadow: 0 4px 15px rgba(0, 0, 0, 0.02);
   z-index: 1;
 }
@@ -212,25 +291,27 @@
   text-transform: uppercase;
   letter-spacing: 2px;
   color: var(--white, #ffffff);
-  background-color: #25d366; 
+  background-color: #25d366;
   border: 1px solid #25d366;
   padding: 15px 25px;
   text-decoration: none;
-  border-radius: 4px;
+  border-radius: 2px;
   transition: var(--transition-smooth, all 0.4s cubic-bezier(0.16, 1, 0.3, 1));
-  box-shadow: 0 5px 15px rgba(37, 211, 102, 0.2);
+  box-shadow: 0 12px 24px -12px rgba(37, 211, 102, 0.55);
   margin-top: 25px;
 }
 
 .btn-whatsapp-card:hover {
-  background-color: transparent;
-  color: #25d366;
-  transform: translateY(-3px);
-  box-shadow: 0 10px 20px rgba(37, 211, 102, 0.3);
+  background-color: #1ebe5a;
+  border-color: #1ebe5a;
+  transform: translateY(-2px);
+  box-shadow: 0 16px 28px -12px rgba(30, 190, 90, 0.55);
 }
+
 
 .btn-whatsapp-card svg {
   fill: currentColor;
+  transition: var(--transition-smooth);
   width: 18px;
   height: 18px;
 }
@@ -245,9 +326,9 @@
 .creator-card {
   background: linear-gradient(135deg, #fbf7f0 0%, #f7f2ea 100%);
   padding: 35px;
-  border-radius: 8px;
+  border-radius: 3px;
   text-align: center;
-  border: 1px dashed rgba(197, 168, 128, 0.4);
+  border: 1px solid var(--line-gold);
   position: relative;
 }
 
@@ -292,6 +373,22 @@
   
   .info-card {
     padding: 30px;
+  }
+}
+
+@media (max-width: 900px) {
+  .about-story-section {
+    grid-template-columns: 1fr;
+    gap: 36px;
+    max-width: 560px;
+  }
+
+  .about-story-media {
+    aspect-ratio: 16 / 11;
+  }
+
+  .story-content {
+    text-align: center;
   }
 }
 

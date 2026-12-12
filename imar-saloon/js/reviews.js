@@ -106,6 +106,32 @@ function createReviewCard(review, index = 0, addReveal = false) {
   return card;
 }
 
+/**
+ * Cuts long reviews to five lines (CSS `.is-clamped`) and adds a toggle button,
+ * but only for texts that actually overflow once rendered.
+ */
+function setupReadMore(container) {
+  container.querySelectorAll(".review-content-text").forEach((text) => {
+    text.classList.add("is-clamped");
+    if (text.scrollHeight <= text.clientHeight + 1) {
+      text.classList.remove("is-clamped");
+      return;
+    }
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "review-read-more";
+    btn.textContent = "Baca selengkapnya";
+    btn.setAttribute("aria-expanded", "false");
+    btn.addEventListener("click", () => {
+      const expanded = !text.classList.toggle("is-clamped");
+      btn.textContent = expanded ? "Tutup" : "Baca selengkapnya";
+      btn.setAttribute("aria-expanded", String(expanded));
+    });
+    text.after(btn);
+  });
+}
+
 function renderHeaderBar(container) {
   if (!container) return;
   container.innerHTML = `
@@ -159,6 +185,7 @@ async function loadReviews() {
         homeReviews.forEach((review) => {
           carouselTrack.appendChild(createReviewCard(review));
         });
+        setupReadMore(carouselTrack);
         setupCarousel();
       }
 
@@ -168,6 +195,7 @@ async function loadReviews() {
         reviews.forEach((review, idx) => {
           gridContainer.appendChild(createReviewCard(review, idx, true));
         });
+        setupReadMore(gridContainer);
         if (window.observeRevealElements) {
           window.observeRevealElements(gridContainer);
         }
