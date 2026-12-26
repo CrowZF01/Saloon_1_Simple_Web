@@ -240,7 +240,8 @@ async function getAiResponse() {
         if (!data || typeof data.reply !== 'string' || !data.reply.trim()) {
             throw new Error('Balasan kosong dari asisten');
         }
-        return data.reply;
+        // Daftar FAQ di prompt memakai format "Q: ... | A: ...", dan model kadang ikut menulis "A:"
+        return data.reply.replace(/^\s*A:\s*/i, '');
     } catch (err) {
         console.error("Gagal menghubungi asisten Imar Salon:", err);
         return null;

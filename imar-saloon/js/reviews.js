@@ -3,7 +3,7 @@ import { escapeHtml, safeHttpUrl } from "./escape.js";
 
 /**
  * Converts a timestamp (ISO string / Date) to a human-readable relative time.
- * e.g. "3 weeks ago", "2 months ago", "1 year ago"
+ * e.g. "3 minggu lalu", "2 bulan lalu", "1 tahun lalu"
  * This runs on the client every page load, so it's always accurate.
  */
 function timeAgo(dateInput) {
@@ -20,13 +20,13 @@ function timeAgo(dateInput) {
   const months = Math.floor(days / 30);
   const years = Math.floor(days / 365);
 
-  if (seconds < 60) return "just now";
-  if (minutes < 60) return `${minutes} minute${minutes > 1 ? "s" : ""} ago`;
-  if (hours < 24) return `${hours} hour${hours > 1 ? "s" : ""} ago`;
-  if (days < 7) return `${days} day${days > 1 ? "s" : ""} ago`;
-  if (weeks < 5) return `${weeks} week${weeks > 1 ? "s" : ""} ago`;
-  if (months < 12) return `${months} month${months > 1 ? "s" : ""} ago`;
-  return `${years} year${years > 1 ? "s" : ""} ago`;
+  if (seconds < 60) return "baru saja";
+  if (minutes < 60) return `${minutes} menit lalu`;
+  if (hours < 24) return `${hours} jam lalu`;
+  if (days < 7) return `${days} hari lalu`;
+  if (weeks < 5) return `${weeks} minggu lalu`;
+  if (months < 12) return `${months} bulan lalu`;
+  return `${Math.max(1, years)} tahun lalu`;
 }
 
 function getAvatarColor(name) {
@@ -95,7 +95,7 @@ function createReviewCard(review, index = 0, addReveal = false) {
             <div class="stars-container">
                 ${generateStars(Number(review.rating) || 0)}
             </div>
-            <span class="verified-badge" title="Verified Google Review">
+            <span class="verified-badge" title="Ulasan Google terverifikasi">
                 <svg viewBox="0 0 24 24" class="verified-svg">
                     <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
                 </svg>
@@ -140,7 +140,7 @@ function renderHeaderBar(container) {
                 <span class="google-brand-text">
                     <span style="color:#4285F4">G</span><span style="color:#EA4335">o</span><span style="color:#FBBC05">o</span><span style="color:#4285F4">g</span><span style="color:#34A853">l</span><span style="color:#EA4335">e</span>
                 </span>
-                <span class="excellent-text">Excellent</span>
+                <span class="excellent-text">Sangat baik</span>
                 <div class="header-stars">
                     <span class="star-icon full">&#9733;</span>
                     <span class="star-icon full">&#9733;</span>
@@ -149,9 +149,9 @@ function renderHeaderBar(container) {
                     <span class="star-icon full">&#9733;</span>
                 </div>
                 <span class="header-rating-score">4.8</span>
-                <span class="header-reviews-count">| 140 reviews</span>
+                <span class="header-reviews-count">| 140 ulasan</span>
             </div>
-            <a href="https://search.google.com/local/writereview?placeid=ChIJyZQVBthZei4RzENk6aTyZ5Y" target="_blank" class="write-review-btn">Write a review</a>
+            <a href="https://search.google.com/local/writereview?placeid=ChIJyZQVBthZei4RzENk6aTyZ5Y" target="_blank" class="write-review-btn">Tulis ulasan</a>
         </div>
     `;
 }
