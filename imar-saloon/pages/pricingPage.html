@@ -6,6 +6,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Daftar Harga & Layanan Imar Salon Yogyakarta. Lihat rincian biaya potong rambut, pewarnaan, creambath, make-up, dan perawatan rambut lainnya.">
     <title>Daftar Harga & Layanan - Imar Salon</title>
+    <link rel="icon" href="../assets/logo_imar.webp">
+    <meta name="theme-color" content="#fffaf4">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
@@ -22,8 +24,8 @@
             </a>
         </div>
 
-        <input type="checkbox" id="menu-toggle-input" class="menu-toggle-input">
-        <label for="menu-toggle-input" class="menu-toggle-btn" aria-label="Toggle Menu Navigasi">
+        <input type="checkbox" id="menu-toggle-input" class="menu-toggle-input" aria-label="Toggle Menu Navigasi">
+        <label for="menu-toggle-input" class="menu-toggle-btn">
             <span></span>
             <span></span>
             <span></span>
@@ -50,16 +52,52 @@
         </section>
 
         <section class="pricing-menu-container">
-            <div class="menu-image-wrapper reveal reveal-zoom delay-1">
+            <div class="price-board" id="price-board">
+                <div class="price-group reveal">
+                    <h3>Potong &amp; Tata Rambut</h3>
+                    <ul class="price-list">
+                        <li><span>Pot + Blow</span><span>30k</span></li>
+                        <li><span>Potong</span><span>20k</span></li>
+                        <li><span>Cuci Kering</span><span>20k</span></li>
+                        <li><span>Cuci Blow</span><span><i>start</i> 30k</span></li>
+                        <li><span>Catok Lurus</span><span><i>start</i> 20k</span></li>
+                        <li><span>Catok Curly</span><span><i>start</i> 35k</span></li>
+                    </ul>
+                </div>
+                <div class="price-group reveal">
+                    <h3>Perawatan &amp; Warna</h3>
+                    <ul class="price-list">
+                        <li><span>Colouring</span><span><i>start</i> 85k</span></li>
+                        <li><span>Highlight</span><span><i>start</i> 100k</span></li>
+                        <li><span>Smoothing</span><span><i>start</i> 160k</span></li>
+                        <li><span>Smoothing Keratin</span><span><i>start</i> 185k</span></li>
+                        <li><span>Creambath</span><span><i>start</i> 50k</span></li>
+                        <li><span>Hairmask</span><span><i>start</i> 60k</span></li>
+                        <li><span>Keriting Gantung</span><span><i>start</i> 160k</span></li>
+                    </ul>
+                </div>
+                <div class="price-group reveal">
+                    <h3>Make Up &amp; Hairdo</h3>
+                    <ul class="price-list">
+                        <li><span>Facial</span><span><i>start</i> 50k</span></li>
+                        <li><span>Make-Up Hairdo</span><span><i>start</i> 175k</span></li>
+                        <li><span>Sewa Kebaya</span><span><i>start</i> 75k</span></li>
+                        <li><span>Sewa Jas</span><span><i>start</i> 100k</span></li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="pricing-sheet reveal delay-1">
+            <div class="menu-image-wrapper">
                 <a href="../assets/imar_saloon_pricelist_final_fixed.pdf.webp" target="_blank"
                     title="Klik untuk memperbesar / unduh daftar harga">
                     <img src="../assets/imar_saloon_pricelist_final_fixed.pdf.webp" alt="Daftar Harga Imar Salon"
                         class="pricing-menu-image" width="1200" height="1697">
                 </a>
             </div>
-            <p
-                style="font-size: 13px; color: #888; font-style: italic; margin-top: -15px; margin-bottom: 25px; font-family: 'Montserrat', sans-serif; text-align: center;">
+            <p class="pricing-tip">
                 💡 Tip: Ketuk gambar untuk melihat & memperbesar daftar harga di tab baru.</p>
+            </div>
 
             <div class="pricing-cta reveal">
                 <p>Ingin melakukan reservasi atau berkonsultasi mengenai layanan kami?</p>
@@ -104,7 +142,7 @@
             <div class="footer-col contact-col reveal delay-3">
                 <h3>Info Kontak</h3>
                 <p class="contact-item">📍 JL. Demakan no 94, Daerah Istimewa Yogyakarta (DIY), Indonesia</p>
-                <p class="contact-item">📞 +62 815-7092-463 <span style="font-size: 12px; color: #888;">(WhatsApp
+                <p class="contact-item">📞 +62 815-7092-463 <span class="small-note">(WhatsApp
                         Message Only)</span></p>
             </div>
         </div>
@@ -114,6 +152,7 @@
         </div>
     </footer>
     <script type="module" src="../js/reveal.js"></script>
+    <script type="module" src="../js/pricing.js"></script>
     <script type="module" src="../js/assistant.js"></script>
 </body>
 

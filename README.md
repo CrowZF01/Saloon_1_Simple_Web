@@ -31,7 +31,7 @@ Official web platform for **Imar Salon Yogyakarta** featuring a responsive custo
 - **🎨 Elegantly Styled UI**: Custom responsive design using modern CSS variables, glassmorphism, subtle micro-interactions, and typography powered by *Playfair Display* & *Montserrat*.
 - **📸 Interactive Hero Slider**: Card-stack auto-cycling photo gallery highlighting salon styles and atmosphere.
 - **💈 Dynamic Services Catalog**: Auto-populated catalog fetched asynchronously from the Supabase database.
-- **🏷️ Price List Page**: Full price list image that opens in a new tab for zooming or downloading.
+- **🏷️ Price List Page**: Prices shown as text from the `pricing_items` table, plus the price list image that opens in a new tab.
 - **⭐ Real-Time Review Carousel**: Google reviews stored in Supabase, with client-side relative times (`timeAgo`), initial-letter avatar fallback, and an auto-sliding carousel that pauses on hover.
 
 ### 🤖 Smart AI Assistant (RAG Engine)
@@ -108,6 +108,7 @@ Saloon_1_Simple_Web/
     ├── js/
     │   ├── assistant.js               # Chat widget; calls the imar-chat Edge Function
     │   ├── escape.js                  # HTML escaping helpers for database & AI content
+    │   ├── pricing.js                 # Price list loader from Supabase
     │   ├── reveal.js                  # Scroll-reveal fade-in animations
     │   ├── reviews.js                 # Review fetching, carousel & grid
     │   └── services.js                # Services loader from Supabase
@@ -218,7 +219,7 @@ supabase functions deploy imar-chat --no-verify-jwt --project-ref jzkvlgvnhlgvmu
 ## 📱 Web Pages Overview
 
 - **`index.html` (Beranda)**: Full landing experience featuring brand values, hero photo carousel, highlighted services grid, real-time review slider, and booking CTA.
-- **`pages/pricingPage.html` (Daftar Harga)**: Full price list image (tap to open it full size) and a WhatsApp CTA.
+- **`pages/pricingPage.html` (Daftar Harga)**: Prices per service from Supabase, the price list image (tap to open it full size), and a WhatsApp CTA.
 - **`pages/reviewPage.html` (Ulasan)**: Grid of all customer reviews from Supabase, with a "Write a review" link to Google.
 - **`pages/aboutPage.html` (Tentang Kami)**: Salon story, opening hours, location details with map integration, and contact channels.
 

@@ -1,177 +1,48 @@
-
-
-.pricing-page-main {
-  background-color: var(--bg-cream, #FAF8F5);
-  padding: 40px 20px 60px 20px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.pricing-hero {
-  width: 100%;
-  max-width: 800px;
-  text-align: center;
-  margin-bottom: 20px;
-}
-
-.pricing-intro {
-  font-family: 'Montserrat', sans-serif;
-  font-size: 16px;
-  color: var(--ink-soft);
-  line-height: 1.8;
-  max-width: 600px;
-  margin: 25px auto 0 auto;
-}
-
-
+/* Daftar harga sebagai tulisan, plus gambar aslinya untuk diunduh */
 .pricing-menu-container {
-  width: 100%;
-  max-width: 700px;
-  background-color: var(--white, #ffffff);
-  border: 1px solid var(--line-gold);
-  border-radius: 3px;
-  padding: 40px 30px;
-  box-shadow: var(--shadow-soft);
-  margin-bottom: 30px;
-  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 300px);
+  align-items: start;
+  gap: clamp(40px, 6vw, 110px);
+  padding: var(--section) var(--gutter);
 }
 
+.price-group { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 12px clamp(24px, 4vw, 64px); }
+.price-group + .price-group { margin-top: clamp(44px, 5vw, 76px); padding-top: clamp(44px, 5vw, 76px); border-top: 1px solid var(--line); }
+.price-group h3 { font-family: var(--serif); font-size: clamp(28px, 3vw, 40px); font-weight: 400; line-height: 1.15; }
 
-.pricing-menu-container::before {
-  content: '';
-  position: absolute;
-  top: 15px;
-  bottom: 15px;
-  left: 15px;
-  right: 15px;
-  border: 1px solid rgba(197, 168, 128, 0.2);
-  border-radius: 2px;
-  pointer-events: none;
-}
+.price-list { list-style: none; }
+.price-list li { display: flex; align-items: baseline; gap: 12px; padding: 9px 0; font-size: 17px; }
+.price-list li::before { content: ''; order: 1; flex: 1; border-bottom: 2px dotted var(--rose-line); }
+.price-list span:last-child { order: 2; font-weight: 600; font-variant-numeric: tabular-nums; }
+.price-list i { margin-right: 4px; font-size: 14px; font-weight: 400; color: var(--ink-muted); }
 
-.menu-header {
-  text-align: center;
-  margin-bottom: 35px;
-  position: relative;
-  z-index: 2;
-}
-
-.menu-header-logo {
-  height: 90px;
-  width: auto;
-  margin-bottom: 20px;
-  object-fit: contain;
-}
-
-.menu-header h2 {
-  font-family: 'Montserrat', sans-serif;
-  font-size: 28px;
-  font-weight: 500;
-  letter-spacing: 4px;
-  color: var(--primary-color);
-  margin-bottom: 8px;
-  text-transform: uppercase;
-}
-
-.menu-header .sub-title {
-  font-family: 'Playfair Display', serif;
-  font-size: 14px;
-  font-style: italic;
-  letter-spacing: 2px;
-  color: var(--accent-gold);
-  text-transform: uppercase;
-}
-
-
-.menu-image-wrapper {
-  width: 100%;
-  max-width: 100%;
-  margin-bottom: 35px;
-  position: relative;
-  z-index: 2;
-  border-radius: 2px;
-  overflow: hidden;
-  box-shadow: 0 10px 30px -18px rgba(120, 92, 56, 0.3);
-  border: 1px solid rgba(197, 168, 128, 0.15);
-}
-
-.pricing-menu-image {
-  width: 100%;
-  height: auto;
-  display: block;
-}
-
+.pricing-sheet { position: sticky; top: 110px; }
+.menu-image-wrapper a { display: block; }
+.pricing-menu-image { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 14px; }
+.pricing-tip { margin-top: 14px; font-size: 14px; line-height: 1.6; color: var(--ink-soft); }
 
 .pricing-cta {
-  text-align: center;
-  margin-top: 20px;
-  z-index: 2;
-  position: relative;
-}
-
-.pricing-cta p {
-  font-family: 'Montserrat', sans-serif;
-  font-size: 14px;
-  color: var(--ink-muted);
-  margin-bottom: 20px;
-}
-
-.btn-whatsapp {
-  display: inline-flex;
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-  font-family: 'Montserrat', sans-serif;
-  font-size: 13px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 2px;
-  color: var(--white, #ffffff);
-  background-color: #25d366;
-  border: 1px solid #25d366;
-  padding: 16px 36px;
-  text-decoration: none;
-  border-radius: 2px;
-  transition: var(--transition-smooth);
-  box-shadow: 0 12px 24px -12px rgba(37, 211, 102, 0.55);
+  justify-content: space-between;
+  gap: 24px;
+  padding: clamp(28px, 4vw, 52px);
+  border-radius: var(--round);
+  background: var(--peach-soft);
 }
 
-.btn-whatsapp:hover {
-  background-color: #1ebe5a;
-  border-color: #1ebe5a;
-  transform: translateY(-2px);
-  box-shadow: 0 16px 28px -12px rgba(30, 190, 90, 0.55);
+.pricing-cta p { flex: 1 1 340px; max-width: 620px; font-family: var(--serif); font-size: clamp(21px, 2.2vw, 29px); line-height: 1.35; }
+
+@media (max-width: 860px) {
+  .pricing-menu-container { grid-template-columns: 1fr; }
+  .pricing-sheet { position: static; display: grid; grid-template-columns: 120px 1fr; align-items: center; gap: 20px; }
+  .pricing-tip { margin: 0; }
 }
 
-
-.btn-whatsapp svg {
-  fill: currentColor;
-  transition: var(--transition-smooth);
-  width: 18px;
-  height: 18px;
+@media (max-width: 600px) {
+  .price-group { grid-template-columns: 1fr; }
+  .pricing-cta .btn-whatsapp { width: 100%; }
 }
-
-
-@media (max-width: 768px) {
-  .pricing-page-main {
-    padding: 50px 15px 70px 15px;
-  }
-  
-  .pricing-menu-container {
-    padding: 40px 25px;
-    margin-bottom: 30px;
-  }
-
-  .pricing-menu-container::before {
-    top: 8px;
-    bottom: 8px;
-    left: 8px;
-    right: 8px;
-  }
-
-  .menu-header h2 {
-    font-size: 22px;
-    letter-spacing: 3px;
-  }
-}
-

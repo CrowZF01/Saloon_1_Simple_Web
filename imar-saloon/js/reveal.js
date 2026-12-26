@@ -36,7 +36,7 @@ export function observeRevealElements(container = document) {
                 }
             });
         }, {
-            threshold: 0.15,
+            threshold: 0, // Bagian yang sangat panjang (daftar ulasan di HP) tetap muncul
             rootMargin: '0px 0px -60px 0px'
         });
     }
